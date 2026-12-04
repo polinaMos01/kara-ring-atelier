@@ -1,0 +1,32 @@
+:root {
+  /* Cold Limestone / Porcelain High-Jewelry Palette */
+  --bg-canvas: #f3f4f2;
+  --bg-surface: #eaece9;
+  --bg-elevated: #fafbf9;
+  --bg-glass: rgba(243, 244, 242, 0.84);
+  --bg-panel: rgba(250, 251, 249, 0.94);
+
+  --ink-primary: #151716;
+  --ink-secondary: #5a605c;
+  --ink-muted: #828884;
+
+  --line-hairline: rgba(21, 23, 22, 0.12);
+  --line-strong: rgba(21, 23, 22, 0.28);
+
+  --accent-sapphire: #1c355e;
+  --accent-sapphire-hover: #142746;
+  --accent-sapphire-soft: rgba(28, 53, 94, 0.08);
+
+  /* Typography */
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-ui: 'Golos Text', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Spacing & Layout */
+  --header-height: 68px;
+  --radius-sharp: 2px;
+  --radius-soft: 6px;
+  --radius-pill: 999px;
+
+  /* Transitions */
+  --ease-atelier: cubic-bezier(0.22, 1, 0.36, 1);
+}
