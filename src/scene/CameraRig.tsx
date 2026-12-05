@@ -44,14 +44,19 @@ export const CameraRig: React.FC = () => {
   const desiredTarget = useRef(new THREE.Vector3(0, 0.32, 0));
   const isUserDragging = useRef(false);
   const presetTransitionTimer = useRef(0);
-  const currentOffsetFraction = useRef(-0.11);
+  const currentOffsetX = useRef(0);
+  const currentOffsetY = useRef(0);
 
   // Trigger smooth camera preset glide when user clicks a preset or toggles exploded view
   useEffect(() => {
     if (!isConfiguratorActive) return;
     const view = PRESET_VIEWS[cameraPreset];
     if (manualExploded && cameraPreset !== 'engraving') {
-      desiredPos.current.set(view.pos[0] * 1.18, view.pos[1] * 1.2 + 0.3, view.pos[2] * 1.18);
+      desiredPos.current.set(
+        view.pos[0] * 1.18,
+        view.pos[1] * 1.2 + 0.3,
+        view.pos[2] * 1.18
+      );
       desiredTarget.current.set(view.target[0], view.target[1] + 0.36, view.target[2]);
     } else {
       desiredPos.current.set(...view.pos);
@@ -65,45 +70,63 @@ export const CameraRig: React.FC = () => {
     const p = scrollProgressRef.current;
     const isDesktop = size.width >= 1024;
 
-    // Optical horizontal framing: keeps 3D ring away from text in every act
-    // Negative offset shifts ring right (for left-aligned Hero / Act 1 / Act 3)
-    // Positive offset shifts ring left (for right-aligned Act 2 / Configurator panel)
-    let targetOffsetFrac = 0;
+    // Optical framing:
+    // Desktop: horizontal shift keeps 3D ring away from text/panel
+    // Mobile: vertical shift places 3D ring cleanly in the upper showcase half above text/panel
+    let targetOffsetX = 0;
+    let targetOffsetY = 0;
+
     if (isDesktop) {
       if (isConfiguratorActive) {
-        targetOffsetFrac = 0.19;
+        targetOffsetX = 0.19;
       } else if (p < 0.32) {
-        // Hero & Act 1 (text on left -> ring slightly right)
-        targetOffsetFrac = -0.11;
+        targetOffsetX = -0.11;
       } else if (p < 0.62) {
-        // Act 2 (text on right -> ring slightly left)
         const t = THREE.MathUtils.smoothstep(p, 0.32, 0.44);
-        targetOffsetFrac = THREE.MathUtils.lerp(-0.11, 0.11, t);
+        targetOffsetX = THREE.MathUtils.lerp(-0.11, 0.11, t);
       } else if (p < 0.82) {
-        // Act 3 (text on left -> ring slightly right)
         const t = THREE.MathUtils.smoothstep(p, 0.62, 0.72);
-        targetOffsetFrac = THREE.MathUtils.lerp(0.11, -0.1, t);
+        targetOffsetX = THREE.MathUtils.lerp(0.11, -0.1, t);
       } else {
-        // Transition into Configurator (panel on right -> ring centered in left 62%)
         const t = THREE.MathUtils.smoothstep(p, 0.82, 0.96);
-        targetOffsetFrac = THREE.MathUtils.lerp(-0.1, 0.19, t);
+        targetOffsetX = THREE.MathUtils.lerp(-0.1, 0.19, t);
+      }
+    } else {
+      // Mobile portrait: positive yOffset shifts the optical center UPWARD into upper showcase
+      if (isConfiguratorActive) {
+        targetOffsetY = 0.215;
+      } else if (p < 0.14) {
+        // Hero: 3D ring sits cleanly in upper 46% above Hero title/buttons
+        targetOffsetY = 0.2;
+      } else {
+        // Story acts: balanced between 56px header and bottom frosted card
+        targetOffsetY = 0.135;
       }
     }
 
-    currentOffsetFraction.current = THREE.MathUtils.damp(
-      currentOffsetFraction.current,
-      targetOffsetFrac,
+    currentOffsetX.current = THREE.MathUtils.damp(
+      currentOffsetX.current,
+      targetOffsetX,
+      5.5,
+      delta
+    );
+    currentOffsetY.current = THREE.MathUtils.damp(
+      currentOffsetY.current,
+      targetOffsetY,
       5.5,
       delta
     );
 
     if (camera instanceof THREE.PerspectiveCamera) {
-      if (Math.abs(currentOffsetFraction.current) > 0.0005) {
+      if (
+        Math.abs(currentOffsetX.current) > 0.0005 ||
+        Math.abs(currentOffsetY.current) > 0.0005
+      ) {
         camera.setViewOffset(
           size.width,
           size.height,
-          size.width * currentOffsetFraction.current,
-          0,
+          size.width * currentOffsetX.current,
+          size.height * currentOffsetY.current,
           size.width,
           size.height
         );
@@ -112,8 +135,10 @@ export const CameraRig: React.FC = () => {
       }
     }
 
+    // Distance multiplier for narrow portrait mobile screens so ring + exploded layers never clip
+    const mobileDistScale = isDesktop ? 1.0 : p < 0.14 ? 1.78 : 2.12;
+
     if (!isConfiguratorActive) {
-      // Generous studio framing so all assembled & exploded layers fit with air
       const kf0Pos: [number, number, number] = [3.85, 2.3, 6.15];
       const kf1Pos: [number, number, number] = [4.9, 3.15, 6.2];
       const kf2Pos: [number, number, number] = [3.6, 3.25, 5.6];
@@ -145,12 +170,27 @@ export const CameraRig: React.FC = () => {
       }
 
       if (!isDesktop) {
-        desiredPos.current.multiplyScalar(1.22);
+        desiredPos.current.multiplyScalar(mobileDistScale);
       }
 
-      camera.position.x = THREE.MathUtils.damp(camera.position.x, desiredPos.current.x, 5.5, delta);
-      camera.position.y = THREE.MathUtils.damp(camera.position.y, desiredPos.current.y, 5.5, delta);
-      camera.position.z = THREE.MathUtils.damp(camera.position.z, desiredPos.current.z, 5.5, delta);
+      camera.position.x = THREE.MathUtils.damp(
+        camera.position.x,
+        desiredPos.current.x,
+        5.5,
+        delta
+      );
+      camera.position.y = THREE.MathUtils.damp(
+        camera.position.y,
+        desiredPos.current.y,
+        5.5,
+        delta
+      );
+      camera.position.z = THREE.MathUtils.damp(
+        camera.position.z,
+        desiredPos.current.z,
+        5.5,
+        delta
+      );
 
       if (controlsRef.current) {
         controlsRef.current.target.lerp(desiredTarget.current, Math.min(1, delta * 6));
@@ -162,7 +202,13 @@ export const CameraRig: React.FC = () => {
       presetTransitionTimer.current = Math.max(0, presetTransitionTimer.current - delta);
       const targetPos = desiredPos.current.clone();
       if (!isDesktop) {
-        targetPos.multiplyScalar(1.18);
+        // Pull back generously on mobile (especially when exploded) so all layers fit cleanly
+        const cfgScale = manualExploded
+          ? 2.75
+          : cameraPreset === 'engraving'
+            ? 1.65
+            : 2.2;
+        targetPos.multiplyScalar(cfgScale);
       }
       camera.position.x = THREE.MathUtils.damp(camera.position.x, targetPos.x, 6.5, delta);
       camera.position.y = THREE.MathUtils.damp(camera.position.y, targetPos.y, 6.5, delta);
@@ -183,7 +229,7 @@ export const CameraRig: React.FC = () => {
       dampingFactor={0.07}
       enablePan={false}
       minDistance={3.2}
-      maxDistance={10.5}
+      maxDistance={22.0}
       minPolarAngle={0.18}
       maxPolarAngle={Math.PI * 0.74}
       onStart={() => {

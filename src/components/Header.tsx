@@ -46,7 +46,8 @@ export const Header: React.FC<HeaderProps> = ({
           className="header-cta"
           onClick={() => setIsOrderModalOpen(true)}
         >
-          Заказать эскиз
+          <span className="cta-desktop-label">Заказать эскиз</span>
+          <span className="cta-mobile-label">Заказать</span>
         </button>
       </nav>
     </header>

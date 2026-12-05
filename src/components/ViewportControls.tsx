@@ -65,9 +65,10 @@ export const ViewportControls: React.FC = () => {
             className="vp-btn"
             onClick={() => captureSnapshotRef.current?.()}
             title="Сохранить изображение кольца в PNG"
+            aria-label="Сохранить снимок PNG"
           >
             <Camera size={14} />
-            <span>Снимок PNG</span>
+            <span className="vp-btn-desktop-label">Снимок PNG</span>
           </button>
         </div>
       </div>
